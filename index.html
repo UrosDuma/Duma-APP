@@ -156,10 +156,10 @@
          slučaj kad novi server ne odgovori ili nije siguran, ide starom serveru kao do sada. Podatke menja samo stari server. */
       var NOVI = CFG.novi || '', BR = { brzo: 0, stari: 0, senka: 0, nazad: 0, pauza: 0 };
       var pauzaDo = 0;   // stari server je javio da novi nije dobio poslednji upis: neko vreme sve ide starom
-      var SP = { brzo: {}, senka: {}, t: 0 };
+      var SP = { brzo: {}, senka: {}, upis: 0, t: 0 };
       function skup(n) { var o = {}; for (var i = 0; i < (n || []).length; i++) o[n[i]] = 1; return o; }
       function primiSpisak(s, cuvaj) {
-        SP = (s && s.ok && s.zdravo) ? { brzo: skup(s.brzo), senka: skup(s.senka), t: Date.now() } : { brzo: {}, senka: {}, t: Date.now() };
+        SP = (s && s.ok && s.zdravo) ? { brzo: skup(s.brzo), senka: skup(s.senka), upis: s.upis === 1 ? 1 : 0, t: Date.now() } : { brzo: {}, senka: {}, upis: 0, t: Date.now() };
         if (cuvaj) { try { W.localStorage.setItem('dumaSpisak', JSON.stringify(s || {})); } catch (e) {} }
       }
       function ucitajSpisak() {
@@ -174,13 +174,16 @@
       }
       function stariPut(ime, args, telo, ok, gr, obj, imaObj, naProveru) {
         BR.stari++;
+        var t0 = Date.now();
         W.fetch(API, { method: 'POST', body: telo, redirect: 'follow' })
           .then(function (o) { return o.text(); })
           .then(function (tx) {
             var o; try { o = JSON.parse(tx); } catch (e) { throw new Error('Server nije vratio ispravan odgovor. Proveri vezu i pokušaj ponovo.'); }
             if (o && o.p === 2) { pauzaDo = Date.now() + 8 * 60 * 1000; BR.pauza++; }
-            if (naProveru && o && o.ok && !o.p && tx.length < 300000) {   // odgovor starog servera ide novom na poređenje (uređaj na to ne čeka)
-              try { BR.senka++; W.fetch(NOVI + '/api/senka', { method: 'POST', body: JSON.stringify({ f: ime, a: args, t: tx }) }).then(function () {}, function () {}); } catch (e) {}
+            /* Odgovor starog servera ide novom na poređenje (uređaj na to ne čeka): čitanje za funkcije na proveri, a kad novi server
+               to traži (upis: 1) i svaki poziv koji je nešto upisao, da novi server proveri da li bi upisao isto. Podatke i dalje menja samo stari. */
+            if (NOVI && o && o.ok && tx.length < 300000 && telo.length < 100000 && ((naProveru && !o.p) || (SP.upis === 1 && o.p === 1))) {
+              try { BR.senka++; W.fetch(NOVI + '/api/senka', { method: 'POST', body: JSON.stringify({ f: ime, a: args, t: tx, ms: Date.now() - t0 }) }).then(function () {}, function () {}); } catch (e) {}
             }
             return o;
           })
@@ -239,7 +242,7 @@
         url: { getLocation: function (f) { try { f({ hash: String(W.location.hash || '').replace(/^#/, ''), parameter: {}, parameters: {} }); } catch (e) {} } },
         host: { close: function () {}, setHeight: function () {}, setWidth: function () {}, origin: W.location.origin, editor: { focus: function () {} } }
       };
-      W.__DUMA_LJUSKA = { v: 2, oznaka: CFG.oznaka, api: API, novi: NOVI, brojac: BR, spisak: function () { return { brzo: Object.keys(SP.brzo).length, senka: Object.keys(SP.senka).length }; } };
+      W.__DUMA_LJUSKA = { v: 2, oznaka: CFG.oznaka, api: API, novi: NOVI, brojac: BR, spisak: function () { return { brzo: Object.keys(SP.brzo).length, senka: Object.keys(SP.senka).length, upis: SP.upis }; } };
 
       /* posle otvaranja, u pozadini: (1) ima li novije verzije aplikacije, (2) osveži oznaku uređaja za obaveštenja */
       function ls(k) { try { return W.localStorage.getItem(k) || ''; } catch (e) { return ''; } }
