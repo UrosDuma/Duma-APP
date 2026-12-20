@@ -207,7 +207,8 @@
         var telo;
         try { telo = JSON.stringify({ f: ime, a: args }); }
         catch (e) { if (gr) isporuci(gr, e, obj, imaObj); return; }
-        if (NOVI && SP.brzo[ime] === 1 && telo.length < 100000 && Date.now() > pauzaDo) {
+        /* [ZAR-807] obračun zarada uvek ide glavnom serveru (Google), da se izmene u aplikaciji vide odmah */
+        if (NOVI && SP.brzo[ime] === 1 && ime !== 'mesecniIzvestaj' && telo.length < 100000 && Date.now() > pauzaDo) {
           var prekid = (typeof W.AbortController === 'function') ? new W.AbortController() : null, gotovo = false;
           var sat = W.setTimeout(function () { if (prekid) { try { prekid.abort(); } catch (e) {} } }, 6000);
           var nazad = function () { if (gotovo) return; gotovo = true; W.clearTimeout(sat); BR.nazad++; stariPut(ime, args, telo, ok, gr, obj, imaObj, false); };
