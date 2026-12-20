@@ -144,7 +144,15 @@
     }
     var preuzimanje = null;                     // jedno preuzimanje, ma ko ga prvi zatražio
     function aplikacija_() {
-      if (!preuzimanje) preuzimanje = idbGet_('app').then(function (z) { return (z && z.html) ? z : saServera_(); }, function () { return saServera_(); });
+      /* [VERZIJA-804] pre otvaranja (najviše 2,5 s) proveri da li je objavljena novija verzija; ako jeste, odmah otvori novu, ne sačuvanu staru */
+      if (!preuzimanje) preuzimanje = idbGet_('app').then(function (z) {
+        if (!(z && z.html)) return saServera_();
+        return saVremenom_(api_('__oznaka', []), 2500, 'oznaka').then(function (oz) {
+          if (!oz || oz === z.oznaka) return z;
+          var sp = el('dumaSplashTekst'); if (sp) sp.textContent = 'Učitavam novu verziju…';
+          return saVremenom_(saServera_(), 25000, 'nova verzija').catch(function () { return z; });
+        }, function () { return z; });
+      }, function () { return saServera_(); });
       return preuzimanje;
     }
 
