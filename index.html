@@ -78,8 +78,7 @@
   (function () {
     'use strict';
     var API = "https://script.google.com/macros/s/AKfycbzSCBRetWjV4y5DojPcXPDUk6oFlbt-DeG1coBoYdelYl--UsGTmyJnuX3zVlebjfl1_A/exec";
-    /* [VERCEL-807] 20.12.2026: brzi server na Vercelu ima kopiju obračuna od 14.12.2026 i ne vidi novije izmene; dok se ne obnovi, sve ide glavnom serveru (Google). Za ponovno uključenje vratiti adresu ispod. */
-    var NOVI = "";   // bilo: "https://duma-server-urosduma.vercel.app"                    // adresa novog servera (brza čitanja); prazno = sve ide starom serveru, kao do sada
+    var NOVI = "https://duma-server-urosduma.vercel.app";   /* [VERCEL-808] brzi server ponovo uključen 20.12.2026, sa kodom verzije 808 */                    // adresa novog servera (brza čitanja); prazno = sve ide starom serveru, kao do sada
     var ONESIGNAL_APP_ID = "386c4ae2-d7f3-4084-8f5c-23a049cff8bf";
     var ODLUKA_KLJUC = 'dumaPushOdluka', PUSH_KLJUC = 'dumaPushId';
     var PRVO_CEKANJE_MS = 45000;      // prvo preuzimanje aplikacije (posle toga se otvara sa uređaja)
@@ -208,8 +207,7 @@
         var telo;
         try { telo = JSON.stringify({ f: ime, a: args }); }
         catch (e) { if (gr) isporuci(gr, e, obj, imaObj); return; }
-        /* [ZAR-807] obračun zarada uvek ide glavnom serveru (Google), da se izmene u aplikaciji vide odmah */
-        if (NOVI && SP.brzo[ime] === 1 && ime !== 'mesecniIzvestaj' && telo.length < 100000 && Date.now() > pauzaDo) {
+        if (NOVI && SP.brzo[ime] === 1 && telo.length < 100000 && Date.now() > pauzaDo) {
           var prekid = (typeof W.AbortController === 'function') ? new W.AbortController() : null, gotovo = false;
           var sat = W.setTimeout(function () { if (prekid) { try { prekid.abort(); } catch (e) {} } }, 6000);
           var nazad = function () { if (gotovo) return; gotovo = true; W.clearTimeout(sat); BR.nazad++; stariPut(ime, args, telo, ok, gr, obj, imaObj, false); };
